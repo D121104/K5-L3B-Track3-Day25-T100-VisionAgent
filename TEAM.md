@@ -13,8 +13,7 @@
 |---|---|---|---|---|
 | 1 | | | Infra & Sweep Lead | |
 | 2 | Phạm Lý Ngọc Đức | 2A202603991 | Data & Probe Lead | Chuẩn bị và rà 13 ảnh/gold; geometry, probe và converter; mục 1–2 báo cáo, có AI hỗ trợ |
-| 3 | | | Core Pipeline Lead | |
-| 4 | | | Stress Test & QA Lead | |
+| 3 | Nguyễn Anh Quân | 2A202603892 | Core Pipeline Lead | Viết `enforce_consistency` (`pipeline.py`), `overlay.py`, chạy `main` và `overlays`, phân tích ca chữ viết tay mục 7 báo cáo; có AI hỗ trợ |
 
 Nhóm 3 người: xoá dòng 4 ở đây, trong `submission/group_info.json` và trong mục 0 của `submission/report.md`. Chia phần Stress Test & QA cho 3 người và ghi rõ trong cột đóng góp.
 
@@ -77,3 +76,13 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
   gold hoặc trace để làm kết quả tốt hơn.
 
 Các thành viên còn lại tự thêm mục cá nhân bằng họ tên không dấu và MSSV.
+
+## NguyenAnhQuan-2A202603892
+
+- **Vai trò:** Tôi phụ trách Core Pipeline Lead, xây dựng cơ chế kiểm tra nhất quán đầu ra (`enforce_consistency`), vẽ ảnh đối chiếu visual overlay (`overlay.py`), chạy suy luận tập `main` trên endpoint Qwen3-VL-4B thật và phân tích ca chữ viết tay (`main_invoice`).
+
+- **Phần đã làm:** Tôi hoàn thiện `enforce_consistency()` trong `src/lab25/pipeline.py` (chuẩn hoá `decision`/`abstain_reason`, tự động hạ cấp về `ABSTAIN` kèm `MISSING_EVIDENCE` khi thiếu hoặc sai box theo `box_errors`, làm tròn toạ độ sang `int`) và `norm1000_to_pixels()` + `draw_overlay()` trong `src/lab25/overlay.py` (vẽ Gold xanh lá, Pred đỏ, nhãn `GOLD`/`PRED` và caption). Tất cả test offline của pipeline và overlay đều pass. Sau khi Role 2 và Role 1 hoàn tất probe/sweep và đẩy chuỗi `raw_traces.jsonl` hợp lệ lên `main`, tôi kéo code mới nhất, xác minh hash chain (10 records), chạy `run_lab.py main` (nối lên 13 records) và `run_lab.py overlays` (xuất 3 ảnh trong `submission/overlays/`), đồng thời viết mục 7 báo cáo nhóm. Có AI hỗ trợ viết code, rà soát test và tổng hợp phân tích.
+
+- **Điều đã hiểu được:** Qua thực hành, tôi thấy rõ tầm quan trọng của việc tách biệt đánh giá **Decision Accuracy** với **Region IoU**: trên tập `main`, model đạt Decision Accuracy 3/3 (100%), trong đó `main_damage` (IoU 0.9358) và `main_pod` (IoU 0.9128) khớp rất sát, nhưng riêng ca chữ viết tay `main_invoice` dù model đọc đúng số `52,90` và ra quyết định đúng `APPROVE`, IoU chỉ đạt `0.2588` vì box đỏ ôm chặt nét chữ số còn gold box bao phủ rộng hơn cả phần lề và nét kéo dưới dấu phẩy. Nhờ kiểm tra overlay trực quan và `raw_response`, tôi phân biệt được lỗi đọc nội dung (OCR/language) với lỗi phạm vi khoanh vùng (grounding granularity).
+
+- **Khó khăn và cách xử lý:** Ban đầu endpoint Colab cũ báo lỗi 404 và `geometry.py` đang do Role 2 viết nên chưa thể chạy toàn bộ pipeline. Tôi chủ động viết và test độc lập `pipeline.py` và `overlay.py` trên nhánh riêng `QuanRole3` (không sửa `geometry.py` để tránh merge conflict), đẩy lên `main` sớm để các vai trò khác dùng được ngay, rồi chờ đúng thứ tự lượt ghi `raw_traces.jsonl` sau Role 2 (`probe`) và Role 1 (`sweep`) mới chạy `main` nhằm giữ nguyên vẹn chuỗi hash.

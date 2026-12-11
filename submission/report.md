@@ -15,8 +15,7 @@
 |---|---|---|---|
 | | | Infra & Sweep Lead | |
 | Phạm Lý Ngọc Đức | 2A202603991 | Data & Probe Lead | Dataset/gold, geometry, probe/converter, mục 1–2 báo cáo; có AI hỗ trợ |
-| | | Core Pipeline Lead | |
-| | | Stress Test & QA Lead | |
+| Nguyễn Anh Quân | 2A202603892 | Core Pipeline Lead | `enforce_consistency` (`pipeline.py`), `overlay.py`, chạy `main`/`overlays`, phân tích ca chữ viết tay mục 7 báo cáo; có AI hỗ trợ |
 
 ## 1. Dataset (BYOD)
 
@@ -166,13 +165,21 @@ Không suy false abstain trên ảnh sạch từ tập chỉ gồm ảnh lỗi/i
 
 ## 7. Handwriting Case
 
-TODO: chọn 1 ca liên quan chữ viết tay và GHI RÕ image_id cùng trace_id của nó (vd `inv_01`; ảnh này phải có
-has_handwriting=true trong gold.jsonl). Đính kèm overlay `overlays/<image_id>.png` (vd `![](overlays/inv_01.png)`);
-TA sẽ đối chiếu với overlay do script chấm tự vẽ. Mô tả bằng lời: gold box ở đâu, pred box ở đâu, model đọc ra gì.
-Phân tích nguyên nhân gốc: lỗi độ phân giải / lỗi ngôn ngữ (đọc sai) / lỗi grounding (khoanh lệch), có bằng chứng
-(raw_response, thử lại với max_pixels cao hơn, crop...). Nếu các ca đã kiểm tra đều thành công, báo cáo trung thực
-kết quả và giới hạn mẫu thử; không tạo hoặc bịa lỗi. Phân tích ca thành công có bằng chứng vẫn đáp ứng mục này.
-Main không có cờ `max_pixels`; dùng bảng sweep và `raw_response`, không sửa CLI để chạy lại.
+- **Ảnh chọn phân tích:** `main_invoice` (`has_handwriting=true` trong `submission/gold.jsonl`, `claim_text`: *"Customer requests reimbursement of 52.90 EUR."*)
+- **Trace ID:** `85fb3beb4bb949e0` (`latency_ms`: `7059.13 ms`, `processed_image_wh`: `[448, 864]` so với ảnh gốc `478 × 893`, `variant`: `baseline`, `consistency_fix`: `null`)
+- **Kết quả:** `decision = APPROVE` (khớp `gold_decision = APPROVE`), `gold_box_norm1000 = [145, 435, 720, 595]`, `pred_box_norm1000 = [158, 452, 530, 516]`, **IoU = 0.2588** (< 0.5 → không đạt Strict Joint Pass).
+
+![](overlays/main_invoice.png)
+
+- **Mô tả trực quan trên overlay:**
+  - **Gold box (xanh lá, `[145, 435, 720, 595]`):** khoanh toàn bộ vùng tổng tiền viết tay phía dưới đường kẻ ngang, bao gồm bốn chữ số `52,90`, nét sổ dọc kéo dài dưới dấu phẩy và phần lề giấy mở rộng sang bên phải/phía dưới.
+  - **Predicted box (đỏ, `[158, 452, 530, 516]`):** nằm lọt hoàn toàn bên trong gold box, ôm rất sát đúng thân bốn chữ số viết tay `52,90` (từ đỉnh chữ số `5` tới đáy số `0`), không bao gồm phần nét kéo dài bên dưới dấu phẩy và khoảng trống bên phải.
+  - **Nội dung model đọc được (`raw_response`):** `{"bbox_2d": [158, 452, 530, 516], "rationale": "The handwritten total amount '52.90' is clearly visible below the horizontal line.", "decision": "APPROVE", "abstain": false, "abstain_reason": null}`.
+
+- **Phân tích nguyên nhân gốc:**
+  1. **Không phải lỗi độ phân giải:** Ảnh gốc có kích thước `478 × 893` và server xử lý ở `448 × 864` (gần như giữ nguyên độ phân giải ở mặc định `max_pixels=401408`); các nét bút bi xanh rất rõ. Bảng `token_sweep.csv` cũng cho thấy việc tăng `max_pixels` lên `802816` không tự động khắc phục lệch biên box (`IoU` dao động `0.3793–0.4006`).
+  2. **Không phải lỗi ngôn ngữ / OCR:** Model đọc chính xác hoàn toàn chữ số viết tay `52,90` thành `52.90` và đối chiếu đúng với claim `52.90 EUR` để ra quyết định `APPROVE`.
+  3. **Nguyên nhân chính — lỗi phạm vi grounding (grounding granularity mismatch) trên chữ viết tay không khung:** Khác với hóa đơn in có nhãn `TOTAL:` và khung bảng rõ ràng, biên lai viết tay này chỉ có các con số viết tự do dưới một nét gạch ngang. Model định vị cực kỳ chặt vào phần chữ số (diện tích hộp đỏ chỉ khoảng `23.808` đơn vị vuông trên lưới `1000×1000`), trong khi gold box đại diện cho toàn vùng trường tổng tiền gồm cả khoảng trống xung quanh và nét kéo dọc dưới dấu phẩy (`92.000` đơn vị vuông). Vì hộp đỏ nằm gọn trong hộp xanh, `IoU = Area(pred) / Area(gold) ≈ 0.2588 < 0.5`. Điều này minh hoạ trường hợp rơi vào ô *"đúng quyết định, IoU dưới ngưỡng"* do bất đồng độ chặt biên box giữa model và người gán nhãn trên dữ liệu chữ viết tay; nhóm giữ nguyên gold đã chốt trước suy luận để đảm bảo trung thực.
 
 ## 8. Kết luận & hạn chế
 
