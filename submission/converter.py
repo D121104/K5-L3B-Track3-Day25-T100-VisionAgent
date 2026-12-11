@@ -5,9 +5,11 @@
 Script chấm của TA import file này và kiểm tra nó khớp với convention_probe.json.
 """
 
+import math
+
 # Kết quả thăm dò trên Qwen3-VL-4B (xem convention_probe.json -> inferred_scale / inferred_order)
-INFERRED_SCALE = None  # TODO: "norm1000" | "relative01" | "absolute_pixels"
-INFERRED_ORDER = None  # TODO: "xyxy" | "yxyx"
+INFERRED_SCALE = "norm1000"  # Measured on the real endpoint; see convention_probe.json.
+INFERRED_ORDER = "xyxy"  # Measured on the real endpoint; see convention_probe.json.
 
 
 def to_standard_box(raw_box, img_w, img_h):
@@ -17,5 +19,24 @@ def to_standard_box(raw_box, img_w, img_h):
       (absolute_pixels: chia cho img_w / img_h rồi × 1000).
     - Sắp xếp lại để xmin <= xmax, ymin <= ymax; clip vào [0, 1000].
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: to_standard_box")
+    if INFERRED_SCALE is None or INFERRED_ORDER is None:
+        raise ValueError("Run the real endpoint probe, then set INFERRED_SCALE and INFERRED_ORDER")
+    if INFERRED_SCALE not in ("norm1000", "relative01", "absolute_pixels") or INFERRED_ORDER not in ("xyxy", "yxyx"):
+        raise ValueError("Unknown coordinate convention")
+    if not isinstance(raw_box, (list, tuple)) or len(raw_box) != 4:
+        raise ValueError("raw_box must contain four coordinates")
+    if any(isinstance(v, bool) or not isinstance(v, (int, float))
+           or not math.isfinite(v) for v in raw_box):
+        raise ValueError("Coordinates must be finite numbers")
+    x1, y1, x2, y2 = map(float, raw_box)
+    if INFERRED_ORDER == "yxyx":
+        x1, y1, x2, y2 = y1, x1, y2, x2
+    if INFERRED_SCALE == "relative01":
+        x1, y1, x2, y2 = [v * 1000 for v in (x1, y1, x2, y2)]
+    elif INFERRED_SCALE == "absolute_pixels":
+        if img_w <= 0 or img_h <= 0:
+            raise ValueError("Image dimensions must be positive")
+        x1, x2 = x1 * 1000 / img_w, x2 * 1000 / img_w
+        y1, y2 = y1 * 1000 / img_h, y2 * 1000 / img_h
+    result = [min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2)]
+    return [round(max(0.0, min(1000.0, v)), 1) for v in result]

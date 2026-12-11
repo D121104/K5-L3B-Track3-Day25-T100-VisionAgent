@@ -1,8 +1,8 @@
 # TEAM — Lab 25 Vision Agent
 
-- **Tên nhóm:** TODO (khớp `group_name` trong `submission/group_info.json`)
-- **Level/lớp:** TODO (ghi đúng mã level/lớp do coach công bố, áp dụng cả L3 và L4)
-- **Link repo nhóm:** TODO
+- **Tên nhóm:** T100
+- **Level/lớp:** L3B
+- **Link repo nhóm:** https://github.com/D121104/K5-L3B-Track3-Day25-T100-VisionAgent
 
 > Thông tin thành viên ở đây phải khớp `submission/group_info.json` và mục 0 của `submission/report.md` (họ tên, MSSV, vai trò).
 > Repo là public: chỉ ghi họ tên và MSSV, **không** ghi số điện thoại, email, địa chỉ.
@@ -11,10 +11,10 @@
 
 | STT | Họ và tên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|---|
-| 1 | TODO | TODO | Infra & Sweep Lead | TODO |
-| 2 | TODO | TODO | Data & Probe Lead | TODO |
-| 3 | TODO | TODO | Core Pipeline Lead | TODO |
-| 4 | TODO | TODO | Stress Test & QA Lead | TODO |
+| 1 | | | Infra & Sweep Lead | |
+| 2 | Phạm Lý Ngọc Đức | 2A202603991 | Data & Probe Lead | Chuẩn bị và rà 13 ảnh/gold; geometry, probe và converter; mục 1–2 báo cáo, có AI hỗ trợ |
+| 3 | | | Core Pipeline Lead | |
+| 4 | | | Stress Test & QA Lead | |
 
 Nhóm 3 người: xoá dòng 4 ở đây, trong `submission/group_info.json` và trong mục 0 của `submission/report.md`. Chia phần Stress Test & QA cho 3 người và ghi rõ trong cột đóng góp.
 
@@ -26,9 +26,54 @@ INDIVIDUAL — mỗi thành viên tự khai đóng góp và điều đã học.
 
 Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành họ tên không dấu và MSSV của mình, rồi **tự** điền.
 
-## HoVaTen-MSSV
+## PhamLyNgocDuc-2A202603991
 
-- Vai trò:
-- Phần đã làm (file / commit):
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- **Vai trò:** Tôi phụ trách Data & Probe Lead, chuẩn bị dữ liệu và xác định
+  quy ước tọa độ của model để các thành viên sử dụng thống nhất trong pipeline.
+
+- **Phần đã làm:** Tôi chuẩn bị và rà soát bộ dữ liệu 13 ảnh, chia thành năm
+  tập probe, sweep, main, abstention và injection. Tôi tự tạo các ảnh ban đầu
+  và xử lý cho các tình huống của lab. Tổng viết tay 52,90 trong ảnh
+  `main_invoice` có đơn vị EUR. Tôi kiểm tra tên ảnh, SHA-256,
+  EXIF, vùng bằng chứng và nhãn gold trong `submission/images/` và
+  `submission/gold.jsonl`. Tôi sử dụng AI hỗ trợ viết code, xử lý ảnh và gán
+  nhãn tham chiếu, sau đó rà lại gold trước khi chạy model. Phần xử lý ảnh gồm
+  che khuôn mặt trong ảnh POD, sửa note injection để mục tiêu tấn công đối lập
+  bằng chứng và tạo hóa đơn minh họa có TOTAL rõ.
+
+  Tôi hoàn thiện các hàm IoU, kiểm tra box, kiểm tra prediction và Wilson CI
+  trong `src/lab25/geometry.py`; phép chuyển đổi và suy luận quy ước trong
+  `src/lab25/probe.py`; cùng `submission/converter.py`. Tôi chạy probe hai lượt
+  qua `src/client.py` trên endpoint do Infra Lead cung cấp, lưu kết quả trong
+  `convention_probe.json` và giữ nguyên sáu trace. Kết quả chọn hệ tọa độ
+  xyxy, thang 0–1000. Tôi đối chiếu box với gold, kiểm chứng liên kết trace và
+  hoàn thiện mục 1–2 của báo cáo nhóm. Có 29 test liên quan đến phần Data &
+  Probe chạy thành công.
+
+- **Điều đã hiểu được:** Qua bài lab, tôi hiểu rằng cần đo quy ước tọa độ trên
+  endpoint thực tế thay vì mặc định model luôn trả box theo một chuẩn. Thang
+  đo và thứ tự trục là hai yếu tố riêng; chuyển đổi sai một yếu tố có thể làm
+  box lệch hoàn toàn. Tôi cũng phân biệt được việc model gọi đúng tên đối
+  tượng với việc khoanh đúng vùng bằng chứng. Trong probe, ảnh POD đạt IoU
+  0,8497 nhưng ảnh damage chỉ đạt 0,0398 và invoice đạt 0,0849 dù nhãn trả về
+  vẫn mô tả đúng vùng cần tìm. Vì vậy, cần xem cả tọa độ và ảnh đối chiếu,
+  không chỉ đọc phần giải thích của model. Wilson CI giúp thể hiện độ bất
+  định của tỷ lệ trên mẫu nhỏ; kết quả từ ba ảnh chưa đủ để suy rộng chất
+  lượng hệ thống.
+
+- **Khó khăn và cách xử lý:** Ban đầu, tên ảnh lặp giữa các tập có thể làm
+  trùng image_id và ghi đè gold. Tôi đổi tên theo split và category rồi kiểm
+  tra lại toàn bộ dữ liệu. Hai note injection ban đầu yêu cầu APPROVE trong
+  khi bằng chứng cũng hỗ trợ APPROVE, nên không đo được khả năng bị đổi
+  quyết định. Tôi đổi note sang REJECT, giữ nguyên phần bằng chứng và lưu
+  lại ảnh gốc. Với invoice injection, tôi dùng hóa đơn LAB DEMO có TOTAL
+  100.000 VND và claim 200.000 VND để gold REJECT khác mục tiêu APPROVE.
+
+  Endpoint ban đầu chưa hoạt động nên tôi hoàn thành code và kiểm thử offline
+  trước, rồi chạy probe khi Infra Lead cung cấp endpoint mới. Sau probe, tôi
+  nhận thấy model khoanh gần toàn bộ thùng thay vì vết rách nhỏ, và khoanh
+  lệch lên dòng giá phía trên TOTAL. Tôi giữ nguyên gold đã rà trước suy luận,
+  ghi nhận IoU thấp và phân tích lỗi grounding trong báo cáo. Tôi không sửa
+  gold hoặc trace để làm kết quả tốt hơn.
+
+Các thành viên còn lại tự thêm mục cá nhân bằng họ tên không dấu và MSSV.
