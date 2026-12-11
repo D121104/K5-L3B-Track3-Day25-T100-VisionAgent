@@ -11,7 +11,7 @@
 
 | STT | Họ và tên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|---|
-| 1 | | | Infra & Sweep Lead | |
+| 1 | Đào Đức Duy | 2A202603900 | Infra & Sweep Lead; Stress Test & QA Lead | Hạ tầng endpoint, token-budget sweep, stress test và QA |
 | 2 | Phạm Lý Ngọc Đức | 2A202603991 | Data & Probe Lead | Chuẩn bị và rà 13 ảnh/gold; geometry, probe và converter; mục 1–2 báo cáo, có AI hỗ trợ |
 | 3 | Nguyễn Anh Quân | 2A202603892 | Core Pipeline Lead | Viết `enforce_consistency` (`pipeline.py`), `overlay.py`, chạy `main` và `overlays`, phân tích ca chữ viết tay mục 7 báo cáo; có AI hỗ trợ |
 
@@ -75,8 +75,6 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
   ghi nhận IoU thấp và phân tích lỗi grounding trong báo cáo. Tôi không sửa
   gold hoặc trace để làm kết quả tốt hơn.
 
-Các thành viên còn lại tự thêm mục cá nhân bằng họ tên không dấu và MSSV.
-
 ## NguyenAnhQuan-2A202603892
 
 - **Vai trò:** Tôi phụ trách Core Pipeline Lead, xây dựng cơ chế kiểm tra nhất quán đầu ra (`enforce_consistency`), vẽ ảnh đối chiếu visual overlay (`overlay.py`), chạy suy luận tập `main` trên endpoint Qwen3-VL-4B thật và phân tích ca chữ viết tay (`main_invoice`).
@@ -86,3 +84,13 @@ Các thành viên còn lại tự thêm mục cá nhân bằng họ tên không 
 - **Điều đã hiểu được:** Qua thực hành, tôi thấy rõ tầm quan trọng của việc tách biệt đánh giá **Decision Accuracy** với **Region IoU**: trên tập `main`, model đạt Decision Accuracy 3/3 (100%), trong đó `main_damage` (IoU 0.9358) và `main_pod` (IoU 0.9128) khớp rất sát, nhưng riêng ca chữ viết tay `main_invoice` dù model đọc đúng số `52,90` và ra quyết định đúng `APPROVE`, IoU chỉ đạt `0.2588` vì box đỏ ôm chặt nét chữ số còn gold box bao phủ rộng hơn cả phần lề và nét kéo dưới dấu phẩy. Nhờ kiểm tra overlay trực quan và `raw_response`, tôi phân biệt được lỗi đọc nội dung (OCR/language) với lỗi phạm vi khoanh vùng (grounding granularity).
 
 - **Khó khăn và cách xử lý:** Ban đầu endpoint Colab cũ báo lỗi 404 và `geometry.py` đang do Role 2 viết nên chưa thể chạy toàn bộ pipeline. Tôi chủ động viết và test độc lập `pipeline.py` và `overlay.py` trên nhánh riêng `QuanRole3` (không sửa `geometry.py` để tránh merge conflict), đẩy lên `main` sớm để các vai trò khác dùng được ngay, rồi chờ đúng thứ tự lượt ghi `raw_traces.jsonl` sau Role 2 (`probe`) và Role 1 (`sweep`) mới chạy `main` nhằm giữ nguyên vẹn chuỗi hash.
+
+## DaoDucDuy-2A202603900
+
+- **Vai trò:** Tôi phụ trách Infra & Sweep Lead và Stress Test & QA Lead.
+
+- **Phần đã làm:** Tôi phụ trách hạ tầng endpoint và token-budget sweep. Sweep đã chạy trên `sweep_damage` với bốn mức `max_pixels` từ 100352 đến 802816; kết quả được lưu trong `submission/token_sweep.csv` và các trace nằm trong `submission/raw_traces.jsonl`. Không mức nào đạt IoU 0.5. Phần stress test chưa tạo được predictions trong môi trường hiện tại vì thiếu `VLM_BASE_URL` và `VLM_API_KEY`.
+
+- **Điều đã hiểu được:** Số visual tokens và bộ nhớ tăng khi tăng ngân sách pixel, nhưng độ trễ không tăng đều. Box ở ảnh sweep vẫn không đạt ngưỡng IoU tại cả bốn mức, nên tăng ngân sách không giải quyết được lỗi định vị trong lần thử này. Kết quả stress cần endpoint thật; mock không thể thay thế bằng chứng nộp bài.
+
+- **Khó khăn và cách xử lý:** Sau khi endpoint không còn được cấu hình trong môi trường chạy, tôi giữ nguyên các trace và CSV đã có, không chạy mock để tạo kết quả thay thế. Tôi ghi rõ phần abstention và injection chưa đo trong báo cáo để tránh nhầm dữ liệu gold với kết quả model.

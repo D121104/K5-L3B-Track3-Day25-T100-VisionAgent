@@ -1,7 +1,7 @@
 {
   "group_name": "T100",
   "members": [
-    {"name": "", "student_id": "", "role": "Infra & Sweep Lead"},
+    {"name": "Đào Đức Duy", "student_id": "2A202603900", "role": "Infra & Sweep Lead; Stress Test & QA Lead"},
     {"name": "Phạm Lý Ngọc Đức", "student_id": "2A202603991", "role": "Data & Probe Lead"},
     {"name": "Nguyễn Anh Quân", "student_id": "2A202603892", "role": "Core Pipeline Lead"}
   ]
